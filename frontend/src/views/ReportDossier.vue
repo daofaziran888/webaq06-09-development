@@ -103,8 +103,21 @@ function addSection() {
 }
 
 function decide(id: string, decision: Section['decision']) {
-  const sectionList = dossier.value.sectionList.map(section => section.id === id ? { ...section, decision } : section)
-  persist({ ...dossier.value, sectionList }, decisions[decision])
+  // 以存储中的最新材料为准：先打开的页面不能抹掉另一个页面刚做的退回。
+  const current = readDossier(report.value)
+  const existing = current.sectionList.find(section => section.id === id)
+  if (!existing) {
+    message.value = '这条材料已不在复核队列中，请重新打开报告。'
+    dossier.value = current
+    return
+  }
+  if (decision === 'accepted' && existing.decision === 'returned') {
+    dossier.value = current
+    message.value = '这条材料已被退回，不能改成已确认。'
+    return
+  }
+  const sectionList = current.sectionList.map(section => section.id === id ? { ...section, decision } : section)
+  persist({ ...current, sectionList }, decisions[decision])
 }
 
 function issue() {
